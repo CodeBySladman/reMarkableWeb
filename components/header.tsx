@@ -11,8 +11,8 @@ export const Header = () => {
   return (
     <header className="hidden md:flex px-6 pt-5 pb-4 bg-white border-b border-gray-200 items-center justify-between">
       <div className="flex justify-center items-center gap-x-20 h-full">
-        <Link href="/manual">
-          <a className="hover:text-blue-500 hidden sm:inline">Manual upload</a>
+        <Link href="/manual" className="hover:text-blue-500 hidden sm:inline">
+          Manual upload
         </Link>
       </div>
       <div className="justify-center items-center gap-x-10 hidden lg:flex">

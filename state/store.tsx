@@ -7,6 +7,7 @@ export const store = proxy<{
   showSideBar: boolean;
   searchText: string;
   refreshToken: string;
+  deviceToken: string;
   examinedFileTitle: string;
   filter: Filter;
 }>({
@@ -15,6 +16,7 @@ export const store = proxy<{
   searchText: "",
   examinedFileTitle: "",
   refreshToken: "",
+  deviceToken: "",
   filter: "none",
 });
 
@@ -36,6 +38,10 @@ export const setExaminedFileTitle = (fileTitle: string) => {
 
 export const setRefreshToken = (refreshToken: string) => {
   store.refreshToken = refreshToken;
+};
+
+export const setDeviceToken = (deviceToken: string) => {
+  store.deviceToken = deviceToken;
 };
 
 export const setFilter = (filter: Filter) => {

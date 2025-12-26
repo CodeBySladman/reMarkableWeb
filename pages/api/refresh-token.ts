@@ -12,7 +12,7 @@ export default async (
   try {
     if (req.method === "POST") {
       const result = await axios.post<string>(
-        "https://webapp-production-dot-remarkable-production.appspot.com/token/json/2/user/new",
+        "https://webapp-prod.cloud.remarkable.engineering/token/json/2/user/new",
         {},
         { headers: { Authorization: req.headers.authorization! } }
       );

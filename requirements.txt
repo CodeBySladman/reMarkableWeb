@@ -1,2 +1,4 @@
 cowpy==1.0.3
 pymupdf==1.20.2
+rmscene>=0.5.0
+flask>=2.0.0

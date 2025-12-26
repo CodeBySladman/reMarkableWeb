@@ -9,8 +9,11 @@
 /coverage
 
 # next.js
-.venv
 /.next/
+
+# Python virtual environment
+.venv
+venv/
 /out/
 
 

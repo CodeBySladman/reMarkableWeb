@@ -121,10 +121,8 @@ export const RegisterDeviceModal = ({
                             </p>
                           </div>
                           <div className="flex items-center justify-between">
-                            <Link href="/manual">
-                              <a className="text-blue-500">
-                                If you wish to upload a PDF manually, click here
-                              </a>
+                            <Link href="/manual" className="text-blue-500">
+                              If you wish to upload a PDF manually, click here
                             </Link>
                             <button
                               type="submit"

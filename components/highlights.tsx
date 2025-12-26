@@ -74,9 +74,9 @@ export const Highlights = ({
   const onCheck = (checkedKeysValue: string[], e: any) => {
     const checkedData = e.checkedNodes
       // @ts-ignore
-      .filter((node) => !node?.children?.length)
+      .filter((node: any) => !node?.children?.length && node?.data?.location !== undefined)
       // @ts-ignore
-      .map((node) => ({ text: node.key, location: node.data.location }));
+      .map((node: any) => ({ text: node.key, location: node.data.location }));
     setCheckedHighlights(checkedData);
     // @ts-ignore
     setCheckedKeys(checkedKeysValue);

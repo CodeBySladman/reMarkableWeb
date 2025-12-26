@@ -16,9 +16,9 @@ import Fuse from "fuse.js";
 import { Highlights } from "../components/highlights";
 import { Navigation } from "../components/navigation";
 import {
+  setDeviceToken,
   setExaminedFileHash,
   setExaminedFileTitle,
-  setRefreshToken,
   setSearchText,
   setShowSideBar,
   store,
@@ -61,139 +61,41 @@ export type Highlight = {
 };
 
 const Index = () => {
-  const [deviceToken, setDeviceToken] = useState<string | null>(null);
-  const [missingUpdates, setMissingUpdates] = useState<
-    {
-      id: string;
-      hash: string;
-    }[]
-  >([]);
-  const [filteredFiles, setFilteredFiles] = useState<File[]>([]);
+  const [deviceToken, setLocalDeviceToken] = useState<string | null>(null);
 
-  const { refreshToken } = useSnapshot(store);
+  // rmapi-js handles authentication internally
 
   useEffect(() => {
-    setDeviceToken(localStorage.getItem("deviceToken"));
+    const token = localStorage.getItem("deviceToken");
+    setLocalDeviceToken(token);
+    if (token) {
+      setDeviceToken(token);
+    }
   }, []);
 
   const registerDeviceToken = (deviceToken: string) => {
+    setLocalDeviceToken(deviceToken);
     setDeviceToken(deviceToken);
     localStorage.setItem("deviceToken", deviceToken);
   };
 
-  const refreshTokenQuery = useQuery(
-    ["refresh-token"],
-    async () => {
-      const response = await axios.post(
-        "/api/refresh-token",
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${deviceToken}`,
-          },
-        }
-      );
-      return response.data.refreshToken;
-    },
-    { enabled: !!deviceToken, staleTime: Infinity }
-  );
-
-  useEffect(() => {
-    setRefreshToken(refreshTokenQuery.data);
-  }, [refreshTokenQuery.data]);
+  // rmapi-js handles token refresh internally, no need for separate refresh-token call
 
   const filesQuery = useQuery<File[]>(
-    ["files", refreshToken],
+    ["files", deviceToken],
     async () => {
       const response = await axios.get("/api/files", {
         headers: {
-          Authorization: `Bearer ${refreshToken}`,
+          Authorization: `Bearer ${deviceToken}`,
         },
       });
       return response.data.files;
     },
-    { enabled: !!refreshToken }
+    { enabled: !!deviceToken, staleTime: 5 * 60 * 1000 } // Cache for 5 minutes
   );
 
-  const updatesQuery = useQuery(
-    ["updates", refreshToken],
-    async () => {
-      const response = await axios.get("/api/updates", {
-        headers: {
-          Authorization: `Bearer ${refreshToken}`,
-        },
-      });
-      return response.data;
-    },
-    { enabled: !!refreshToken && !!filesQuery.data }
-  );
-
-  useEffect(() => {
-    const updates = updatesQuery.data;
-    const parsedUpdates: { id: string; hash: string }[] =
-      updates?.map((file: string) => {
-        const id = file.split(":")[2];
-        const hash = file.split(":")[0];
-        return { id, hash };
-      }) || [];
-
-    const updatesMap = parsedUpdates.reduce<{ [index: string]: string }>(
-      (acc, { id, hash }) => {
-        acc[id] = hash;
-        acc[hash] = id;
-        return acc;
-      },
-      {}
-    );
-
-    const files: File[] = filesQuery.data || [];
-    const filesMap =
-      files?.reduce<{ [index: string]: string }>((acc, file: File) => {
-        acc[file.hash] = file.id;
-        acc[file.id] = file.hash;
-        return acc;
-      }, {}) || [];
-
-    const filteredFiles =
-      files?.filter((file: File) => {
-        if (
-          updatesMap[file.id] === undefined ||
-          updatesMap[file.id] !== file.hash
-        ) {
-          return false;
-        }
-        return true;
-      }) || [];
-
-    setFilteredFiles(filteredFiles);
-
-    const missing =
-      parsedUpdates?.filter(({ id, hash }: any) => {
-        return !filesMap[id] || !filesMap[hash];
-      }) || [];
-
-    setMissingUpdates(missing);
-  }, [filesQuery.data, updatesQuery.data]);
-
-  const missingUpdatesQuery = useQuery(
-    ["updates", missingUpdates],
-    async () => {
-      const response = await axios.get(
-        `/api/missing?fileHashes=${missingUpdates
-          .map((update) => update.hash)
-          .join(",")}`,
-        {
-          headers: {
-            Authorization: `Bearer ${refreshToken}`,
-          },
-        }
-      );
-      return response.data.files;
-    },
-    { enabled: !!missingUpdates.length && !!refreshToken }
-  );
-
-  const files = (filteredFiles || []).concat(missingUpdatesQuery?.data || []);
+  // With rmapi-js, listItems() returns complete file data - no need for updates/missing logic
+  const files = filesQuery.data || [];
 
   return (
     <div className="flex h-full w-full">
@@ -220,7 +122,7 @@ const Index = () => {
 };
 
 const FileView = () => {
-  const { examinedFileHash, refreshToken } = useSnapshot(store);
+  const { examinedFileHash, deviceToken } = useSnapshot(store);
   const { data, isLoading } = useQuery(
     ["file", examinedFileHash],
     async () => {
@@ -228,13 +130,13 @@ const FileView = () => {
         `/api/highlights?fileHash=${examinedFileHash}`,
         {
           headers: {
-            Authorization: `Bearer ${refreshToken}`,
+            Authorization: `Bearer ${deviceToken}`,
           },
         }
       );
       return response.data;
     },
-    { enabled: !!examinedFileHash, staleTime: Infinity }
+    { enabled: !!examinedFileHash && !!deviceToken, staleTime: Infinity }
   );
 
   const highlights = data?.highlights;
